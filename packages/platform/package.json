@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@office-zero/engine-client": "workspace:*",
-    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/api": "~2.12.0",
     "@tauri-apps/plugin-dialog": "^2.8.4"
   }
 }

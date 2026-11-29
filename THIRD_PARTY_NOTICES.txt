@@ -62377,7 +62377,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------
-@tauri-apps/api 2.13.0 (npm)
+@tauri-apps/api 2.12.5 (npm)
 Licence: Apache-2.0 OR MIT
 https://github.com/tauri-apps/tauri#readme
 
