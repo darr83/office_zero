@@ -8,3 +8,4 @@ pub mod blank;
 mod inspect;
 
 pub use inspect::{inspect, DocumentKind, InspectError, PackageInfo};
+pub mod word;

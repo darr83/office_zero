@@ -191,6 +191,39 @@ impl Package {
         Ok(cursor.into_inner())
     }
 
+    /// Replaces the bytes of an existing part, keeping its place and compression.
+    ///
+    /// Returns `false` if there is no such part. Replacing the content-types
+    /// part re-reads it.
+    pub fn replace_part(&mut self, name: &str, data: Vec<u8>) -> Result<bool, OpcError> {
+        let wanted = name.trim_start_matches('/');
+        let Some(part) = self
+            .parts
+            .iter_mut()
+            .find(|p| p.name.eq_ignore_ascii_case(wanted))
+        else {
+            return Ok(false);
+        };
+        if part.name.eq_ignore_ascii_case(CONTENT_TYPES_PART) {
+            self.content_types = ContentTypes::parse(&data)?;
+        }
+        part.data = data;
+        Ok(true)
+    }
+
+    /// Adds a new part at the end of the package.
+    pub fn add_part(&mut self, part: Part) -> Result<(), OpcError> {
+        check_part_name(&part.name)?;
+        if self.part(&part.name).is_some() {
+            return Err(OpcError::DuplicatePart(part.name));
+        }
+        if part.name.eq_ignore_ascii_case(CONTENT_TYPES_PART) {
+            self.content_types = ContentTypes::parse(&part.data)?;
+        }
+        self.parts.push(part);
+        Ok(())
+    }
+
     /// All parts, in the order they appear in the file.
     pub fn parts(&self) -> &[Part] {
         &self.parts
@@ -238,7 +271,7 @@ impl Package {
 }
 
 /// Name of the `.rels` part that belongs to `source_part` (`""` for the package).
-pub(crate) fn rels_part_name(source_part: &str) -> String {
+pub fn rels_part_name(source_part: &str) -> String {
     let source = source_part.trim_start_matches('/');
     if source.is_empty() {
         return ROOT_RELS_PART.to_string();

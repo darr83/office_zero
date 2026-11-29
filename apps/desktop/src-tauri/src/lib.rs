@@ -6,6 +6,7 @@
 
 mod commands;
 mod launch;
+mod writer;
 
 use std::sync::Mutex;
 
@@ -59,6 +60,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(LaunchPaths(Mutex::new(launch_paths)))
         .manage(WindowCounter::default())
+        .manage(writer::WriterSessions::default())
         .invoke_handler(tauri::generate_handler![
             commands::inspect_file,
             commands::create_blank,
@@ -70,6 +72,14 @@ pub fn run() {
             commands::kv_list,
             commands::take_launch_paths,
             commands::open_window,
+            writer::writer_open,
+            writer::writer_new,
+            writer::writer_close,
+            writer::writer_media,
+            writer::writer_add_image,
+            writer::writer_add_image_data,
+            writer::writer_save,
+            writer::writer_export_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("Office Zero could not start");

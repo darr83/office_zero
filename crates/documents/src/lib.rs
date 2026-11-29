@@ -14,6 +14,8 @@ use oz_opc::{OpcError, Package};
 use oz_storage::atomic_write;
 use serde::Serialize;
 
+pub mod writer;
+
 /// Largest file, on disk, that will be read into memory.
 pub const MAX_FILE_SIZE: u64 = 1024 * 1024 * 1024;
 
@@ -57,7 +59,7 @@ pub struct DocumentError {
 }
 
 impl DocumentError {
-    fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+    pub(crate) fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         DocumentError {
             code,
             message: message.into(),
@@ -169,7 +171,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-fn display_name(path: &Path) -> String {
+pub(crate) fn display_name(path: &Path) -> String {
     path.file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
@@ -181,7 +183,7 @@ fn extension_of(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn read_error(name: &str, error: &io::Error) -> DocumentError {
+pub(crate) fn read_error(name: &str, error: &io::Error) -> DocumentError {
     match error.kind() {
         io::ErrorKind::NotFound => DocumentError::new(
             ErrorCode::NotFound,
@@ -198,7 +200,7 @@ fn read_error(name: &str, error: &io::Error) -> DocumentError {
     }
 }
 
-fn write_error(name: &str, error: &io::Error) -> DocumentError {
+pub(crate) fn write_error(name: &str, error: &io::Error) -> DocumentError {
     match error.kind() {
         io::ErrorKind::PermissionDenied => DocumentError::new(
             ErrorCode::Io,
@@ -215,7 +217,7 @@ fn write_error(name: &str, error: &io::Error) -> DocumentError {
     }
 }
 
-fn package_error(name: &str, error: &OpcError) -> DocumentError {
+pub(crate) fn package_error(name: &str, error: &OpcError) -> DocumentError {
     match error {
         OpcError::TooManyEntries { .. }
         | OpcError::PartTooLarge { .. }

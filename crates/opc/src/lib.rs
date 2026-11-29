@@ -15,7 +15,7 @@ pub mod xml;
 
 pub use content_types::ContentTypes;
 pub use error::OpcError;
-pub use package::{Compression, Limits, Package, Part};
+pub use package::{rels_part_name, Compression, Limits, Package, Part};
 pub use relationships::{Relationship, TargetMode};
 
 /// Name of the content-types part every package must contain.

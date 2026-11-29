@@ -26,8 +26,8 @@ pub struct WindowCounter(pub AtomicU32);
 /// An error in the shape the interface expects: a code and a message to show.
 #[derive(Debug, Serialize)]
 pub struct CommandError {
-    code: ErrorCode,
-    message: String,
+    pub(crate) code: ErrorCode,
+    pub(crate) message: String,
 }
 
 impl From<DocumentError> for CommandError {
@@ -40,7 +40,7 @@ impl From<DocumentError> for CommandError {
 }
 
 impl CommandError {
-    fn io(message: impl Into<String>) -> Self {
+    pub(crate) fn io(message: impl Into<String>) -> Self {
         CommandError {
             code: ErrorCode::Io,
             message: message.into(),
