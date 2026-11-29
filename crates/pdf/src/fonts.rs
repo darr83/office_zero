@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use fontdb::{Database, Family, Query, Style, Weight, ID};
 use krilla::text::Font;
+use skrifa::instance::LocationRef;
+use skrifa::{FontRef, MetadataProvider};
 
 use crate::FontSpec;
 
@@ -19,21 +21,19 @@ pub struct Resolved {
 
 impl Resolved {
     fn has_char(&self, ch: char) -> bool {
-        ttf_parser::Face::parse(&self.data, self.index)
-            .map(|face| face.glyph_index(ch).is_some())
-            .unwrap_or(false)
+        covers(&self.data, self.index, ch)
     }
 
     /// Width of the text at `size`, from glyph advances.
     pub fn advance(&self, text: &str, size: f32) -> f32 {
-        let Ok(face) = ttf_parser::Face::parse(&self.data, self.index) else {
+        let Ok(font) = FontRef::from_index(&self.data, self.index) else {
             return 0.0;
         };
-        let units = face.units_per_em() as f32;
+        let charmap = font.charmap();
+        let metrics = font.glyph_metrics(skrifa::instance::Size::new(size), LocationRef::default());
         text.chars()
-            .filter_map(|ch| face.glyph_index(ch))
-            .filter_map(|glyph| face.glyph_hor_advance(glyph))
-            .map(|advance| advance as f32 * size / units)
+            .filter_map(|ch| charmap.map(ch))
+            .filter_map(|glyph| metrics.advance_width(glyph))
             .sum()
     }
 }
@@ -130,11 +130,7 @@ impl FontLibrary {
                 for info in self.db.faces() {
                     let covers = self
                         .db
-                        .with_face_data(info.id, |data, index| {
-                            ttf_parser::Face::parse(data, index)
-                                .map(|face| face.glyph_index(ch).is_some())
-                                .unwrap_or(false)
-                        })
+                        .with_face_data(info.id, |data, index| covers(data, index, ch))
                         .unwrap_or(false);
                     if covers {
                         let better = info.style == wanted;
@@ -184,4 +180,11 @@ impl FontLibrary {
         }
         out
     }
+}
+
+/// Whether the face at `index` in `data` has a glyph for `ch`.
+fn covers(data: &[u8], index: u32, ch: char) -> bool {
+    FontRef::from_index(data, index)
+        .map(|font| font.charmap().map(ch).is_some())
+        .unwrap_or(false)
 }

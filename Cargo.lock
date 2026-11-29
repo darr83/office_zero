@@ -2745,8 +2745,8 @@ dependencies = [
  "krilla",
  "serde",
  "serde_json",
+ "skrifa",
  "thiserror 2.0.21",
- "ttf-parser",
 ]
 
 [[package]]
