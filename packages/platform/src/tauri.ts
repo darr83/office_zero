@@ -45,6 +45,35 @@ export function createTauriPlatform(): Platform {
     })),
   ];
 
+  // One close listener for the window: Tauri closes the window as soon as any
+  // listener returns without preventing it, so guards and handlers run here in turn.
+  const guards = new Set<() => Promise<boolean> | boolean>();
+  const handlers = new Set<() => Promise<void> | void>();
+  let listening: Promise<Unsubscribe> | null = null;
+  let forced = false;
+  const runHandlers = async () => {
+    for (const handler of handlers) {
+      try {
+        await handler();
+      } catch {
+        // Closing goes ahead even if tidying up fails.
+      }
+    }
+  };
+  const listen = () => {
+    listening ??= appWindow.onCloseRequested(async (event) => {
+      if (!forced) {
+        for (const guard of guards) {
+          if (!(await guard())) {
+            event.preventDefault();
+            return;
+          }
+        }
+      }
+      await runHandlers();
+    });
+  };
+
   return {
     kind: 'desktop',
     engine: createTauriEngine(invoke as Invoke),
@@ -71,6 +100,22 @@ export function createTauriPlatform(): Platform {
           filters: [{ name: format.fileTypeName, extensions: [extension] }],
         });
       },
+      async openPicture(options) {
+        const picked = await open({
+          multiple: false,
+          directory: false,
+          defaultPath: options?.defaultFolder,
+          filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'bmp'] }],
+        });
+        return typeof picked === 'string' ? picked : null;
+      },
+      async savePdf({ defaultName, defaultFolder }) {
+        const separator = defaultFolder?.includes('\\') ? '\\' : '/';
+        return save({
+          defaultPath: defaultFolder ? `${defaultFolder}${separator}${defaultName}` : defaultName,
+          filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+      },
     },
     storage: {
       read: (key) => invoke<string | null>('kv_read', { key }),
@@ -91,11 +136,18 @@ export function createTauriPlatform(): Platform {
       setTitle: (title) => appWindow.setTitle(title),
       openWindow: (request) => invoke<void>('open_window', { query: encodeLaunchRequest(request) }),
       onBeforeClose(handler) {
-        return unsubscribeWhenReady(
-          appWindow.onCloseRequested(async () => {
-            await handler();
-          }),
-        );
+        handlers.add(handler);
+        listen();
+        return () => handlers.delete(handler);
+      },
+      onCloseRequest(guard) {
+        guards.add(guard);
+        listen();
+        return () => guards.delete(guard);
+      },
+      async forceClose() {
+        forced = true;
+        await appWindow.close();
       },
     },
     launch: {

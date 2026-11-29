@@ -1,13 +1,59 @@
 {
   "files": [
-    { "path": "office-zero/blank.docx", "kind": "writer", "producer": "Office Zero 0.1.0" },
-    { "path": "office-zero/blank.xlsx", "kind": "sheets", "producer": "Office Zero 0.1.0" },
-    { "path": "office-zero/blank.pptx", "kind": "slides", "producer": "Office Zero 0.1.0" },
-    { "path": "python/proposal.docx", "kind": "writer", "producer": "python-docx 1.2.0" },
-    { "path": "python/budget.xlsx", "kind": "sheets", "producer": "openpyxl 3.1.5" },
-    { "path": "python/deck.pptx", "kind": "slides", "producer": "python-pptx 1.0.2" },
-    { "path": "libreoffice/proposal.docx", "kind": "writer", "producer": "LibreOffice 24.2.7.2" },
-    { "path": "libreoffice/budget.xlsx", "kind": "sheets", "producer": "LibreOffice 24.2.7.2" },
-    { "path": "libreoffice/deck.pptx", "kind": "slides", "producer": "LibreOffice 24.2.7.2" }
+    {
+      "path": "office-zero/blank.docx",
+      "kind": "writer",
+      "producer": "Office Zero 0.1.0"
+    },
+    {
+      "path": "office-zero/blank.xlsx",
+      "kind": "sheets",
+      "producer": "Office Zero 0.1.0"
+    },
+    {
+      "path": "office-zero/blank.pptx",
+      "kind": "slides",
+      "producer": "Office Zero 0.1.0"
+    },
+    {
+      "path": "python/proposal.docx",
+      "kind": "writer",
+      "producer": "python-docx 1.2.0"
+    },
+    {
+      "path": "python/features.docx",
+      "kind": "writer",
+      "producer": "python-docx 1.2.0"
+    },
+    {
+      "path": "python/budget.xlsx",
+      "kind": "sheets",
+      "producer": "openpyxl 3.1.5"
+    },
+    {
+      "path": "python/deck.pptx",
+      "kind": "slides",
+      "producer": "python-pptx 1.0.2"
+    },
+    {
+      "path": "libreoffice/proposal.docx",
+      "kind": "writer",
+      "producer": "LibreOffice 24.2.7.2"
+    },
+    {
+      "path": "libreoffice/features.docx",
+      "kind": "writer",
+      "producer": "LibreOffice 24.2.7.2"
+    },
+    {
+      "path": "libreoffice/budget.xlsx",
+      "kind": "sheets",
+      "producer": "LibreOffice 24.2.7.2"
+    },
+    {
+      "path": "libreoffice/deck.pptx",
+      "kind": "slides",
+      "producer": "LibreOffice 24.2.7.2"
+    }
   ]
 }

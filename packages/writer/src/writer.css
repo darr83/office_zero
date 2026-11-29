@@ -1,13 +1,554 @@
-.oz-writer-canvas {
+/* Fonts bundled with Office Zero, metric-compatible with Calibri, Cambria, Arial, Times New Roman and Courier New. */
+@font-face {
+  font-family: Carlito;
+  src: url('/fonts/Carlito-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: Carlito;
+  src: url('/fonts/Carlito-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: Carlito;
+  src: url('/fonts/Carlito-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: Carlito;
+  src: url('/fonts/Carlito-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: Caladea;
+  src: url('/fonts/Caladea-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: Caladea;
+  src: url('/fonts/Caladea-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: Caladea;
+  src: url('/fonts/Caladea-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: Caladea;
+  src: url('/fonts/Caladea-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Serif';
+  src: url('/fonts/LiberationSerif-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Serif';
+  src: url('/fonts/LiberationSerif-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Serif';
+  src: url('/fonts/LiberationSerif-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Serif';
+  src: url('/fonts/LiberationSerif-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Mono';
+  src: url('/fonts/LiberationMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Mono';
+  src: url('/fonts/LiberationMono-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Liberation Mono';
+  src: url('/fonts/LiberationMono-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Liberation Mono';
+  src: url('/fonts/LiberationMono-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* The scrolling canvas and the stage the pages sit on. */
+.oz-writer-scroller {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--oz-space-6);
   overflow: auto;
+  padding: var(--oz-space-6) var(--oz-space-6) 60px;
   background: var(--oz-canvas);
 }
 
-.oz-writer-page {
+.oz-writer-stage {
+  position: relative;
   margin: 0 auto;
-  background: var(--oz-page);
+}
+
+.oz-writer-zoom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.oz-writer-pages,
+.oz-writer-gaps {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.oz-writer-sheet {
+  position: absolute;
+  background: #fff;
   box-shadow: var(--oz-page-shadow);
+}
+
+.oz-writer-gaps {
+  z-index: 2;
+}
+
+.oz-writer-gap {
+  position: absolute;
+  left: 0;
+  background: var(--oz-canvas);
+}
+
+.oz-page-header,
+.oz-page-footer {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0.85;
+}
+
+.oz-writer-mount {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+/* The document text. Pages are always white with black text, in any theme. */
+.oz-doc {
+  --oz-auto-color: #000;
+  color: #000;
+  line-height: 1;
+  font-kerning: normal;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
+}
+
+.oz-writer-text {
+  position: relative;
+  box-sizing: border-box;
+  outline: none;
+  caret-color: #000;
+}
+
+.oz-doc p {
+  margin: 0;
+  min-height: 1em;
+}
+
+.oz-doc p,
+.oz-doc p span,
+.oz-doc p a {
+  line-height: var(
+    --oz-lh-exact,
+    max(var(--oz-lh-min, 0px), calc(var(--oz-lh, 1) * var(--oz-font-ratio, 1.17) * 1em))
+  );
+}
+
+.oz-doc .oz-no-space-before {
+  padding-top: 0 !important;
+}
+
+.oz-doc .oz-no-space-after {
+  padding-bottom: 0 !important;
+}
+
+.oz-doc .oz-list-marker {
+  display: inline-block;
+  text-indent: 0;
+  white-space: pre;
+  font-style: normal;
+  user-select: none;
+}
+
+.oz-doc a.oz-link {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+.oz-doc .oz-page-break {
+  display: inline;
+}
+
+/* Tables. Borders come from the table's style and properties through these variables. */
+.oz-doc table.oz-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.oz-doc table.oz-table td {
+  box-sizing: border-box;
+  vertical-align: top;
+  padding: var(--oz-cpt, 0) var(--oz-cpr, 7.2px) var(--oz-cpb, 0) var(--oz-cpl, 7.2px);
+  border-top: var(--oz-bh, none);
+  border-left: var(--oz-bv, none);
+  border-right: var(--oz-bv, none);
+  border-bottom: var(--oz-bh, none);
+  position: relative;
+}
+
+.oz-doc table.oz-table tr:first-child > td {
+  border-top: var(--oz-bt, none);
+}
+
+.oz-doc table.oz-table tr:last-child > td {
+  border-bottom: var(--oz-bb, none);
+}
+
+.oz-doc table.oz-table td:first-child {
+  border-left: var(--oz-bl, none);
+}
+
+.oz-doc table.oz-table td:last-child {
+  border-right: var(--oz-br, none);
+}
+
+.oz-writer-text table.oz-table td {
+  outline: 1px dashed transparent;
+}
+
+.oz-writer-text table.oz-table:not([style*='--oz-b']) td {
+  outline-color: rgb(0 0 0 / 12%);
+  outline-offset: -1px;
+}
+
+.oz-doc .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: '';
+  background: rgb(37 99 235 / 18%);
+  pointer-events: none;
+}
+
+.oz-doc .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  z-index: 3;
+  width: 4px;
+  background: #2563eb;
+  pointer-events: none;
+}
+
+.oz-writer-text.resize-cursor {
+  cursor: col-resize;
+}
+
+.oz-doc .tableWrapper {
+  overflow: visible;
+}
+
+/* Content kept from the file but not editable here. */
+.oz-doc .oz-opaque {
+  border-radius: 2px;
+}
+
+.oz-writer-text .oz-opaque-field {
+  background: rgb(0 0 0 / 6%);
+}
+
+.oz-doc .oz-opaque-footnote,
+.oz-doc .oz-opaque-endnote {
+  vertical-align: super;
+  font-size: 65%;
+}
+
+.oz-doc .oz-opaque-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0;
+  padding: 6px 8px;
+  border: 1px dashed #9aa1ad;
+  border-radius: 4px;
+  color: #444;
+  font-family: var(--oz-font-ui);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.oz-doc .oz-opaque-label {
+  color: #59606c;
+  font-size: 11px;
+}
+
+.oz-doc .oz-sdt {
+  position: relative;
+}
+
+/* Pictures. */
+.oz-doc .oz-image {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  text-indent: 0;
+}
+
+.oz-doc .oz-image img {
+  display: inline-block;
+}
+
+.oz-doc .oz-image-missing img {
+  background: repeating-linear-gradient(45deg, #eee 0 6px, #f8f8f8 6px 12px);
+  outline: 1px solid #ccc;
+}
+
+.oz-doc .oz-image-handle {
+  display: none;
+}
+
+.oz-doc .oz-image-selected img,
+.oz-doc .ProseMirror-selectednode img {
+  outline: 2px solid #2563eb;
+}
+
+.oz-doc .oz-image-selected .oz-image-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #fff;
+  background: #2563eb;
+  cursor: nwse-resize;
+}
+
+/* Page layout. Spacers push text to the next page; they vanish while measuring. */
+.oz-doc .oz-page-spacer {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.oz-doc .oz-page-spacer-inline {
+  display: block;
+  width: 0;
+}
+
+.oz-measuring .oz-page-spacer {
+  display: none !important;
+}
+
+/* Find. */
+.oz-doc .oz-find-match {
+  background: rgb(255 214 0 / 45%);
+}
+
+.oz-doc .oz-find-current {
+  background: rgb(255 140 0 / 60%);
+}
+
+.oz-find-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--oz-border);
+  background: var(--oz-surface);
+}
+
+.oz-find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.oz-find-input {
+  width: 260px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-sm);
+  background: var(--oz-field);
+  color: var(--oz-text);
+  font: inherit;
+}
+
+.oz-find-count {
+  min-width: 90px;
+  color: var(--oz-muted);
+  font-size: var(--oz-text-sm);
+}
+
+.oz-find-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--oz-text-sm);
+}
+
+.oz-form-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  align-items: center;
+}
+
+.oz-form-grid input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-sm);
+  background: var(--oz-field);
+  color: var(--oz-text);
+  font: inherit;
+}
+
+.oz-dialog-note {
+  margin: 12px 0 0;
+  color: var(--oz-muted);
+  font-size: var(--oz-text-sm);
+}
+
+/* ProseMirror's own rules. */
+.ProseMirror {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  -webkit-font-variant-ligatures: none;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+}
+
+.ProseMirror [draggable][contenteditable='false'] {
+  user-select: text;
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid #2563eb;
+}
+
+.ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+
+.ProseMirror-gapcursor::after {
+  position: absolute;
+  top: -2px;
+  display: block;
+  width: 20px;
+  border-top: 1px solid black;
+  content: '';
+  animation: oz-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes oz-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+/* Printing shows only the pages made for it. */
+.oz-print-root {
+  display: none;
+}
+
+@media print {
+  body.oz-printing > *:not(.oz-print-root) {
+    display: none !important;
+  }
+
+  body.oz-printing .oz-print-root {
+    display: block;
+  }
+
+  .oz-print-page {
+    overflow: hidden;
+    break-after: page;
+  }
+
+  .oz-print-page:last-child {
+    break-after: auto;
+  }
+
+  .oz-print-page svg {
+    display: block;
+  }
 }

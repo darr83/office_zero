@@ -4,6 +4,7 @@ import {
   OPEN_EXTENSIONS,
   createMemoryEngine,
   supportFor,
+  type WordDocument,
 } from '@office-zero/engine-client';
 import {
   LOCAL_ONLY_SYNC,
@@ -57,6 +58,8 @@ export interface MemoryPlatformOptions {
   pickFiles?: () => Promise<string[]>;
   /** What the save dialog returns. Defaults to `/Documents/<name>`. */
   pickSavePath?: (defaultName: string) => Promise<string | null>;
+  /** What the picture dialog returns. Defaults to cancelling. */
+  pickPicture?: () => Promise<string | null>;
   label?: string;
 }
 
@@ -67,7 +70,10 @@ export interface MemoryPlatform extends Platform {
     openPaths(paths: string[]): void;
     fileDrag(event: FileDragEvent): void;
     beforeClose(): Promise<void>;
+    /** Asks to close the window, as the close button does. Resolves to whether it closed. */
+    requestClose(): Promise<boolean>;
   };
+  readonly closed: boolean;
   readonly openedWindows: LaunchRequest[];
   readonly titles: string[];
 }
@@ -78,6 +84,8 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
   const openPathHandlers = new Set<(paths: string[]) => void>();
   const dragHandlers = new Set<(event: FileDragEvent) => void>();
   const closeHandlers = new Set<() => Promise<void> | void>();
+  const closeGuards = new Set<() => Promise<boolean> | boolean>();
+  let closed = false;
   const openedWindows: LaunchRequest[] = [];
   const titles: string[] = [];
 
@@ -86,6 +94,9 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
     memoryFiles: files,
     openedWindows,
     titles,
+    get closed() {
+      return closed;
+    },
     engine: createMemoryEngine(files),
     storage: options.storage ?? createMemoryStorage(),
     sync: LOCAL_ONLY_SYNC,
@@ -97,6 +108,11 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
     dialogs: {
       openFiles: () => (options.pickFiles ? options.pickFiles() : Promise.resolve([])),
       saveFile: ({ defaultName, defaultFolder }) =>
+        options.pickSavePath
+          ? options.pickSavePath(defaultName)
+          : Promise.resolve(`${defaultFolder ?? '/Documents'}/${defaultName}`),
+      openPicture: () => (options.pickPicture ? options.pickPicture() : Promise.resolve(null)),
+      savePdf: ({ defaultName, defaultFolder }) =>
         options.pickSavePath
           ? options.pickSavePath(defaultName)
           : Promise.resolve(`${defaultFolder ?? '/Documents'}/${defaultName}`),
@@ -117,6 +133,14 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
       onBeforeClose(handler) {
         closeHandlers.add(handler);
         return () => closeHandlers.delete(handler);
+      },
+      onCloseRequest(guard) {
+        closeGuards.add(guard);
+        return () => closeGuards.delete(guard);
+      },
+      async forceClose() {
+        for (const handler of closeHandlers) await handler();
+        closed = true;
       },
     },
     launch: {
@@ -142,8 +166,47 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
       async beforeClose() {
         for (const handler of closeHandlers) await handler();
       },
+      async requestClose() {
+        for (const guard of closeGuards) if (!(await guard())) return false;
+        for (const handler of closeHandlers) await handler();
+        closed = true;
+        return true;
+      },
     },
   };
+}
+
+/** A Word document model, as the desktop core would read it, with its pictures in base64. */
+export interface PreviewFile {
+  document: WordDocument;
+  media?: Record<string, string>;
+}
+
+/**
+ * Files the browser preview can open, put in place by automated tests before
+ * the page loads (as `window.__OZ_PREVIEW_FILES__`), since the preview has no
+ * core to read real files with.
+ */
+function seedPreviewFiles(files: MemoryFiles, target: Window): void {
+  const seeded = (target as Window & { __OZ_PREVIEW_FILES__?: Record<string, PreviewFile> })
+    .__OZ_PREVIEW_FILES__;
+  if (!seeded) return;
+  for (const [path, file] of Object.entries(seeded)) {
+    const media = new Map<string, Uint8Array>();
+    for (const [name, data] of Object.entries(file.media ?? {})) {
+      media.set(
+        name,
+        Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)),
+      );
+    }
+    files.set(path, {
+      kind: 'writer',
+      size: JSON.stringify(file.document).length,
+      modifiedMs: 0,
+      document: file.document,
+      media,
+    });
+  }
 }
 
 /**
@@ -155,6 +218,7 @@ export function createMemoryPlatform(options: MemoryPlatformOptions = {}): Memor
  */
 export function createBrowserPlatform(target: Window = window): Platform {
   const files = new MemoryFiles();
+  seedPreviewFiles(files, target);
   const base = createMemoryPlatform({
     files,
     storage: createMemoryStorage(target.localStorage),
@@ -185,10 +249,40 @@ export function createBrowserPlatform(target: Window = window): Platform {
       input.click();
     });
 
+  const pickPicture = (): Promise<string | null> =>
+    new Promise((resolve) => {
+      const input = target.document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/png,image/jpeg,image/gif,image/bmp';
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) {
+          resolve(null);
+          return;
+        }
+        void file.arrayBuffer().then((buffer) => {
+          const path = `/Picked/${file.name}`;
+          files.set(path, {
+            kind: 'writer',
+            size: file.size,
+            modifiedMs: file.lastModified,
+            media: new Map([['data', new Uint8Array(buffer)]]),
+          });
+          resolve(path);
+        });
+      });
+      input.addEventListener('cancel', () => resolve(null));
+      input.click();
+    });
+
   return {
     ...base,
     dialogs: {
       openFiles: pickFiles,
+      openPicture: pickPicture,
+      async savePdf({ defaultName }) {
+        return `/Documents/${defaultName}`;
+      },
       async saveFile({ defaultName, kind }) {
         const extension = APP_FORMATS[kind].extension;
         const name = defaultName.endsWith(`.${extension}`)
@@ -209,6 +303,18 @@ export function createBrowserPlatform(target: Window = window): Platform {
         const listener = () => void handler();
         target.addEventListener('pagehide', listener);
         return () => target.removeEventListener('pagehide', listener);
+      },
+      onCloseRequest(guard) {
+        // A browser tab can only ask with its own prompt, and only synchronously.
+        const listener = (event: BeforeUnloadEvent) => {
+          const result = guard();
+          if (result === false) event.preventDefault();
+        };
+        target.addEventListener('beforeunload', listener);
+        return () => target.removeEventListener('beforeunload', listener);
+      },
+      async forceClose() {
+        target.close();
       },
     },
     launch: {

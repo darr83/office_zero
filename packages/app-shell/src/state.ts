@@ -1,5 +1,6 @@
 import { APP_FORMATS, type AppKind, type FileInfo } from '@office-zero/engine-client';
 import { samePath } from '@office-zero/shared-services';
+import type { WriterController } from '@office-zero/writer';
 
 /** A document open in this window. */
 export interface OpenDocument {
@@ -15,6 +16,8 @@ export interface OpenDocument {
    */
   blank: boolean;
   zoom: number;
+  /** The editor behind a Writer document. */
+  writer: WriterController | null;
 }
 
 export interface NoticeItem {
@@ -42,8 +45,8 @@ export const INITIAL_STATE: ShellState = {
 };
 
 export type ShellAction =
-  | { type: 'new'; kind: AppKind; title?: string }
-  | { type: 'opened'; file: FileInfo }
+  | { type: 'new'; kind: AppKind; title?: string; writer?: WriterController }
+  | { type: 'opened'; file: FileInfo; writer?: WriterController }
   | { type: 'saved'; id: string; file: FileInfo }
   | { type: 'close'; id: string }
   | { type: 'activate'; id: string | null }
@@ -72,6 +75,7 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
         file: null,
         blank: true,
         zoom: 100,
+        writer: action.writer ?? null,
       };
       return {
         ...state,
@@ -94,6 +98,7 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
         file: action.file,
         blank: false,
         zoom: 100,
+        writer: action.writer ?? null,
       };
       return {
         ...state,

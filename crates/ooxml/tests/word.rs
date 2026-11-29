@@ -58,7 +58,12 @@ fn merge_runs(blocks: &mut [Block]) {
     }
     for block in blocks {
         match block {
-            Block::P(p) => merge(&mut p.content),
+            Block::P(p) => {
+                merge(&mut p.content);
+                // A save puts properties into the order the schema asks for,
+                // which some programs do not.
+                p.ppr.sort_by(|a, b| a.n.cmp(&b.n));
+            }
             Block::Table(t) => {
                 for row in &mut t.rows {
                     for cell in &mut row.cells {

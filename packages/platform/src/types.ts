@@ -15,12 +15,22 @@ export interface SaveDialogOptions {
   defaultFolder?: string;
 }
 
+export interface ExportDialogOptions {
+  /** Suggested file name, with its extension. */
+  defaultName: string;
+  defaultFolder?: string;
+}
+
 /** Native file pickers. */
 export interface Dialogs {
   /** Asks for documents to open. Resolves to an empty list if cancelled. */
   openFiles(options?: OpenDialogOptions): Promise<string[]>;
   /** Asks where to save. Resolves to `null` if cancelled. */
   saveFile(options: SaveDialogOptions): Promise<string | null>;
+  /** Asks for a picture to insert. Resolves to `null` if cancelled. */
+  openPicture(options?: OpenDialogOptions): Promise<string | null>;
+  /** Asks where to save a PDF. Resolves to `null` if cancelled. */
+  savePdf(options: ExportDialogOptions): Promise<string | null>;
 }
 
 /**
@@ -61,6 +71,13 @@ export interface AppWindow {
   openWindow(request: LaunchRequest): Promise<void>;
   /** Runs `handler` just before this window closes. */
   onBeforeClose(handler: () => Promise<void> | void): Unsubscribe;
+  /**
+   * Asks `guard` before the window closes; it resolves to false to keep the
+   * window open, for example while the user decides about unsaved changes.
+   */
+  onCloseRequest(guard: () => Promise<boolean> | boolean): Unsubscribe;
+  /** Closes the window without asking the guards again. */
+  forceClose(): Promise<void>;
 }
 
 /** How files reach the app from outside it. */

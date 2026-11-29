@@ -126,3 +126,37 @@ export function AboutDialog({ version, onClose }: AboutDialogProps) {
     </Dialog>
   );
 }
+
+export interface UnsavedDialogProps {
+  title: string;
+  onChoose: (choice: 'save' | 'discard' | 'cancel') => void;
+}
+
+/** Asked before a document with unsaved changes is closed. */
+export function UnsavedDialog({ title, onChoose }: UnsavedDialogProps) {
+  return (
+    <Dialog
+      title="Save your changes?"
+      onClose={() => onChoose('cancel')}
+      footer={
+        <>
+          <button type="button" className="oz-button" onClick={() => onChoose('cancel')}>
+            Cancel
+          </button>
+          <button type="button" className="oz-button" onClick={() => onChoose('discard')}>
+            Don’t save
+          </button>
+          <button
+            type="button"
+            className="oz-button oz-button-primary"
+            onClick={() => onChoose('save')}
+          >
+            Save
+          </button>
+        </>
+      }
+    >
+      <p>{title} has changes that are not saved. If you don’t save them, they will be lost.</p>
+    </Dialog>
+  );
+}

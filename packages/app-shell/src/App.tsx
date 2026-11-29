@@ -1,7 +1,7 @@
 import { applyTheme } from '@office-zero/design-system';
 import { APP_FORMATS } from '@office-zero/engine-client';
 import type { Platform } from '@office-zero/platform';
-import { formatBytes, type Preferences } from '@office-zero/shared-services';
+import { folderOf, formatBytes, type Preferences } from '@office-zero/shared-services';
 import { HomeScreen } from '@office-zero/home';
 import { SheetsWorkspace } from '@office-zero/sheets';
 import { SlidesWorkspace } from '@office-zero/slides';
@@ -17,7 +17,7 @@ import {
   type RibbonTab,
   type WindowActions,
 } from '@office-zero/ui';
-import { WriterWorkspace } from '@office-zero/writer';
+import { WriterEditor, useWriter, type WriterUi } from '@office-zero/writer';
 import {
   AppWindow,
   FolderOpen,
@@ -32,7 +32,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { AboutDialog, SettingsDialog } from './dialogs';
+import { AboutDialog, SettingsDialog, UnsavedDialog } from './dialogs';
 import { windowTitle, type OpenDocument } from './state';
 import { useShell, type Shell } from './useShell';
 
@@ -82,7 +82,12 @@ export function App({ platform, initialPreferences, version }: AppProps) {
         commands.newDocument(active?.kind ?? 'writer');
       } else if (key === 's' && active) {
         event.preventDefault();
-        if (event.shiftKey || !active.file) void commands.save(active.id);
+        if (active.writer) {
+          if (event.shiftKey) void commands.save(active.id);
+          else void commands.saveInPlace(active.id);
+        } else if (event.shiftKey || !active.file) {
+          void commands.save(active.id);
+        }
       } else if (key === 'w' && active) {
         event.preventDefault();
         commands.closeDocument(active.id);
@@ -108,7 +113,17 @@ export function App({ platform, initialPreferences, version }: AppProps) {
 
   return (
     <>
-      {active ? (
+      {active?.writer ? (
+        <WriterDocumentView
+          key={active.id}
+          document={active}
+          shell={shell}
+          platform={platform}
+          canOpenWindows={platform.window.canOpenWindows}
+          windowActions={windowActions}
+          notices={notices}
+        />
+      ) : active ? (
         <DocumentView
           key={active.id}
           document={active}
@@ -159,6 +174,12 @@ export function App({ platform, initialPreferences, version }: AppProps) {
       {dialog === 'about' ? (
         <AboutDialog version={version} onClose={() => setDialog(null)} />
       ) : null}
+      {shell.unsaved ? (
+        <UnsavedDialog
+          title={state.documents.find((d) => d.id === shell.unsaved?.id)?.title ?? 'this document'}
+          onChoose={(choice) => void commands.resolveUnsaved(choice)}
+        />
+      ) : null}
     </>
   );
 }
@@ -169,6 +190,34 @@ interface DocumentViewProps {
   canOpenWindows: boolean;
   windowActions?: WindowActions;
   notices: React.ReactNode;
+  /** For a Writer document: its editor's ribbon, panels and status. */
+  writer?: WriterUi;
+}
+
+/** A Writer document: the editor and its commands inside the usual frame. */
+function WriterDocumentView(props: Omit<DocumentViewProps, 'writer'> & { platform: Platform }) {
+  const { document, shell, platform } = props;
+  const controller = document.writer!;
+  const writer = useWriter(controller, {
+    dialogs: platform.dialogs,
+    onError: shell.commands.reportError,
+    onNotice: (text) => shell.commands.notify('info', text),
+    title: document.title,
+    folder: document.file ? folderOf(document.file.path) : undefined,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (writer.onShortcut(event.key.toLowerCase())) event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [writer]);
+
+  const rest: Omit<typeof props, 'platform'> & { platform?: unknown } = { ...props };
+  delete rest.platform;
+  return <DocumentView {...rest} writer={writer} />;
 }
 
 /** One document in its application: title bar, ribbon, workspace and status bar. */
@@ -178,6 +227,7 @@ function DocumentView({
   canOpenWindows,
   windowActions,
   notices,
+  writer,
 }: DocumentViewProps) {
   const { commands, preferences } = shell;
   const { id, kind, file, zoom } = document;
@@ -199,21 +249,44 @@ function DocumentView({
           id: 'file',
           label: 'File',
           commands: [
-            file
-              ? {
-                  id: 'save-as',
-                  label: 'Save as',
-                  icon: SaveAll,
-                  size: 'large',
-                  run: () => void commands.save(id),
-                }
-              : {
-                  id: 'save',
-                  label: 'Save',
-                  icon: Save,
-                  size: 'large',
-                  run: () => void commands.save(id),
-                },
+            ...(writer
+              ? [
+                  {
+                    id: 'save',
+                    label: 'Save',
+                    icon: Save,
+                    size: 'large' as const,
+                    run: () => void commands.saveInPlace(id),
+                  },
+                  ...(file
+                    ? [
+                        {
+                          id: 'save-as',
+                          label: 'Save as',
+                          icon: SaveAll,
+                          size: 'large' as const,
+                          run: () => void commands.save(id),
+                        },
+                      ]
+                    : []),
+                ]
+              : [
+                  file
+                    ? {
+                        id: 'save-as',
+                        label: 'Save as',
+                        icon: SaveAll,
+                        size: 'large' as const,
+                        run: () => void commands.save(id),
+                      }
+                    : {
+                        id: 'save',
+                        label: 'Save',
+                        icon: Save,
+                        size: 'large' as const,
+                        run: () => void commands.save(id),
+                      },
+                ]),
             {
               id: 'open',
               label: 'Open',
@@ -221,7 +294,8 @@ function DocumentView({
               size: 'large',
               run: () => void commands.openWithDialog(),
             },
-            ...(file && canOpenWindows
+            // Writer's ribbon is full; it keeps this in the File menu only.
+            ...(file && canOpenWindows && !writer
               ? [
                   {
                     id: 'new-window',
@@ -234,8 +308,10 @@ function DocumentView({
               : []),
           ],
         },
+        ...(writer?.homeGroups ?? []),
       ],
     },
+    ...(writer?.tabs ?? []),
     {
       id: 'view',
       label: 'View',
@@ -301,23 +377,54 @@ function DocumentView({
     },
   ];
 
-  const fileActions: BackstageAction[] = [
-    file
-      ? {
-          id: 'save-as',
-          label: 'Save as',
-          detail:
-            'Save an identical copy under a new name or in another folder, and carry on in that copy.',
-          icon: SaveAll,
-          run: () => void commands.save(id),
-        }
-      : {
+  const writerFileActions: BackstageAction[] = writer
+    ? [
+        {
           id: 'save',
           label: 'Save',
-          detail: `Save this ${format.noun} as a .${format.extension} file.`,
+          detail: file
+            ? `Save your changes to ${file.name}.`
+            : `Save this ${format.noun} as a .${format.extension} file.`,
           icon: Save,
-          run: () => void commands.save(id),
+          run: () => void commands.saveInPlace(id),
         },
+        ...(file
+          ? [
+              {
+                id: 'save-as',
+                label: 'Save as',
+                detail: 'Save under a new name or in another folder, and carry on in that copy.',
+                icon: SaveAll,
+                run: () => void commands.save(id),
+              },
+            ]
+          : []),
+        ...writer.fileActions,
+      ]
+    : [];
+
+  const fileActions: BackstageAction[] = [
+    ...(writer ? writerFileActions : []),
+    ...(writer
+      ? []
+      : [
+          file
+            ? {
+                id: 'save-as',
+                label: 'Save as',
+                detail:
+                  'Save an identical copy under a new name or in another folder, and carry on in that copy.',
+                icon: SaveAll,
+                run: () => void commands.save(id),
+              }
+            : {
+                id: 'save',
+                label: 'Save',
+                detail: `Save this ${format.noun} as a .${format.extension} file.`,
+                icon: Save,
+                run: () => void commands.save(id),
+              },
+        ]),
     {
       id: 'open',
       label: 'Open',
@@ -361,7 +468,8 @@ function DocumentView({
   );
 
   let statusItems: string[];
-  if (shownFile) statusItems = [format.fileTypeName, formatBytes(shownFile.size)];
+  if (writer) statusItems = writer.status;
+  else if (shownFile) statusItems = [format.fileTypeName, formatBytes(shownFile.size)];
   else if (kind === 'writer') statusItems = ['Page 1 of 1', 'A4'];
   else if (kind === 'sheets') statusItems = ['Sheet1', `Cell ${cell}`];
   else statusItems = ['Slide 1 of 1', 'Widescreen'];
@@ -372,9 +480,15 @@ function DocumentView({
         kind={kind}
         appName={format.appName}
         title={document.title}
-        status={file ? 'Saved' : 'Not saved yet'}
+        status={
+          writer && document.writer?.dirty ? 'Unsaved changes' : file ? 'Saved' : 'Not saved yet'
+        }
         quickActions={
-          file ? [] : [{ id: 'save', label: 'Save', icon: Save, run: () => void commands.save(id) }]
+          writer
+            ? [{ id: 'save', label: 'Save', icon: Save, run: () => void commands.saveInPlace(id) }]
+            : file
+              ? []
+              : [{ id: 'save', label: 'Save', icon: Save, run: () => void commands.save(id) }]
         }
         onHome={() => commands.activate(null)}
         windowActions={windowActions}
@@ -387,8 +501,11 @@ function DocumentView({
       />
       {notices}
       <div className="oz-shell-workspace">
-        {kind === 'writer' ? (
-          <WriterWorkspace file={shownFile} zoom={zoom} fileActions={summaryActions} />
+        {writer && document.writer ? (
+          <>
+            {writer.panels}
+            <WriterEditor controller={document.writer} zoom={zoom} />
+          </>
         ) : kind === 'sheets' ? (
           <SheetsWorkspace
             file={shownFile}

@@ -5,6 +5,7 @@ import {
   loadRecent,
   saveSession,
 } from '@office-zero/shared-services';
+import { BLANK_WORD_DOCUMENT } from '@office-zero/engine-client';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -16,6 +17,13 @@ function start(options: MemoryPlatformOptions = {}) {
 }
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+/** A Word file the in-memory engine can open: one paragraph of text. */
+function wordFile(text: string) {
+  const document = structuredClone(BLANK_WORD_DOCUMENT);
+  document.body = [{ t: 'p', src: 0, content: [{ t: 'text', text }] }];
+  return { kind: 'writer' as const, size: 1, modifiedMs: 0, document };
+}
 
 describe('Office Zero shell', () => {
   it('starts on the home screen with nothing that needs explaining away', async () => {
@@ -65,20 +73,21 @@ describe('Office Zero shell', () => {
       initialRequests: [{ type: 'open', path: '/docs/Deck.pptx' }],
     });
     platform.memoryFiles.set('/docs/Deck.pptx', { kind: 'slides', size: 1, modifiedMs: 0 });
-    platform.memoryFiles.set('/docs/Plan.docx', { kind: 'writer', size: 1, modifiedMs: 0 });
+    platform.memoryFiles.set('/docs/Plan.docx', wordFile('The plan'));
     render(<App platform={platform} initialPreferences={DEFAULT_PREFERENCES} version="0.1.0" />);
     expect(await screen.findByRole('heading', { name: 'Deck.pptx' })).toBeTruthy();
 
     act(() => platform.simulate.fileDrag({ type: 'enter' }));
     expect(screen.getByText('Drop files to open them')).toBeTruthy();
     act(() => platform.simulate.fileDrag({ type: 'drop', paths: ['/docs/Plan.docx'] }));
-    expect(await screen.findByRole('heading', { name: 'Plan.docx' })).toBeTruthy();
+    expect(await screen.findByText('The plan')).toBeTruthy();
+    expect(screen.getByText('Plan.docx')).toBeTruthy();
     expect(screen.queryByText('Drop files to open them')).toBeNull();
   });
 
   it('offers to reopen documents after a crash, and only then', async () => {
     const platform = createMemoryPlatform();
-    platform.memoryFiles.set('/docs/Plan.docx', { kind: 'writer', size: 1, modifiedMs: 0 });
+    platform.memoryFiles.set('/docs/Plan.docx', wordFile('The plan'));
     await saveSession(
       platform.storage,
       'main',
@@ -133,10 +142,15 @@ describe('Office Zero shell', () => {
 
   it('moves a saved file to its own window', async () => {
     const platform = start({ pickFiles: async () => ['/docs/Plan.docx'] });
-    platform.memoryFiles.set('/docs/Plan.docx', { kind: 'writer', size: 1, modifiedMs: 0 });
+    platform.memoryFiles.set('/docs/Plan.docx', wordFile('The plan'));
     click('Open file');
-    await screen.findByRole('heading', { name: 'Plan.docx' });
-    click('Move to new window');
+    await screen.findByText('The plan');
+    click('File');
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'File' })).getByRole('button', {
+        name: /Move to new window/,
+      }),
+    );
     await screen.findByRole('heading', { name: 'Start something new' });
     expect(platform.openedWindows).toEqual([{ type: 'open', path: '/docs/Plan.docx' }]);
   });
@@ -149,6 +163,53 @@ describe('Office Zero shell', () => {
     const menu = screen.getByRole('dialog', { name: 'File' });
     fireEvent.click(within(menu).getByRole('button', { name: /^Close/ }));
     expect(await screen.findByRole('heading', { name: 'Start something new' })).toBeTruthy();
+  });
+
+  it('edits a Word file, saves it in place and asks before losing changes', async () => {
+    const platform = start({ pickFiles: async () => ['/docs/Plan.docx'] });
+    platform.memoryFiles.set('/docs/Plan.docx', wordFile('The plan'));
+    click('Open file');
+    await screen.findByText('The plan');
+    expect(screen.getByText('· Saved')).toBeTruthy();
+    expect(screen.getByText('Page 1 of 1')).toBeTruthy();
+    expect(screen.getByText('2 words')).toBeTruthy();
+
+    // Bold applies to what is typed next.
+    click('Bold (Ctrl+B)');
+    expect(screen.getByRole('button', { name: 'Bold (Ctrl+B)' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    click('Align right (Ctrl+R)');
+    expect(await screen.findByText('· Unsaved changes')).toBeTruthy();
+
+    // Closing asks first, and Cancel keeps the document open.
+    click('File');
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'File' })).getByRole('button', { name: /^Close/ }),
+    );
+    expect(await screen.findByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+    click('Cancel');
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
+
+    // Saving writes the change over the same file.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0] as HTMLElement);
+    expect(await screen.findByText('· Saved')).toBeTruthy();
+    const saved = platform.memoryFiles.get('/docs/Plan.docx')?.document?.body[0];
+    expect(saved).toMatchObject({ t: 'p', ppr: [{ n: 'w:jc', a: [['w:val', 'right']] }] });
+  });
+
+  it('asks about unsaved changes before the window closes', async () => {
+    const platform = start();
+    click(/Blank document/);
+    await screen.findByText('Document 1');
+    click('Align right (Ctrl+R)');
+    await screen.findByText('· Unsaved changes');
+    let closed: boolean | undefined;
+    await act(async () => {
+      closed = await platform.simulate.requestClose();
+    });
+    expect(closed).toBe(false);
+    expect(platform.closed).toBe(false);
   });
 
   it('opens settings with crash reports stated as off', async () => {

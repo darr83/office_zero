@@ -103,7 +103,23 @@ pub fn save(
         &request.new_lists,
         &mut body,
     )?;
-    add_missing_styles(package, &main, &mut rels, &mut types, &body)?;
+    // Only blocks that changed can bring in a style the file lacks: a file that
+    // already refers to a style it does not define is left as it was.
+    let changed: Vec<Block> = body
+        .iter()
+        .filter(|block| {
+            let src = match block {
+                Block::P(p) => p.src,
+                Block::Table(t) => t.src,
+                Block::Sdt(s) => s.src,
+                Block::Opaque(o) => o.src,
+                Block::Verbatim { .. } => return false,
+            };
+            !src.is_some_and(|src| state.base_blocks.get(&src) == Some(*block))
+        })
+        .cloned()
+        .collect();
+    add_missing_styles(package, &main, &mut rels, &mut types, &changed)?;
 
     let mut writer = Writer {
         state,

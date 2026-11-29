@@ -1,9 +1,10 @@
 import { systemPrefersDark, watchSystemTheme } from '@office-zero/design-system';
-import { EngineError, type AppKind } from '@office-zero/engine-client';
+import { EngineError, type AppKind, type FileInfo } from '@office-zero/engine-client';
 import type { Platform } from '@office-zero/platform';
 import {
   endSession,
   folderOf,
+  samePath,
   loadRecent,
   removeRecent,
   resolveTheme,
@@ -18,6 +19,7 @@ import {
   type RecentFile,
   type SessionDocument,
 } from '@office-zero/shared-services';
+import { WriterController } from '@office-zero/writer';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { INITIAL_STATE, shellReducer, suggestedFileName, type OpenDocument } from './state';
 
@@ -87,7 +89,17 @@ export function useShell(platform: Platform, initialPreferences: Preferences) {
       for (const path of paths) {
         try {
           const file = await engine.inspect(path);
-          dispatch({ type: 'opened', file });
+          const open = documentsRef.current.find(
+            (document) => document.file && samePath(document.file.path, file.path),
+          );
+          if (open) {
+            dispatch({ type: 'activate', id: open.id });
+          } else if (file.info.kind === 'writer') {
+            const writer = await WriterController.open(engine.writer, path);
+            dispatch({ type: 'opened', file: writer.file ?? file, writer });
+          } else {
+            dispatch({ type: 'opened', file });
+          }
           await updateRecent((files) =>
             touchRecent(files, { path: file.path, kind: file.info.kind }, Date.now()),
           );
@@ -112,15 +124,43 @@ export function useShell(platform: Platform, initialPreferences: Preferences) {
     [dialogs, openPaths, reportError],
   );
 
-  const newDocument = useCallback((kind: AppKind, title?: string) => {
-    dispatch({ type: 'new', kind, title });
-  }, []);
+  const newDocument = useCallback(
+    (kind: AppKind, title?: string) => {
+      if (kind !== 'writer') {
+        dispatch({ type: 'new', kind, title });
+        return;
+      }
+      void WriterController.create(engine.writer)
+        .then((writer) => dispatch({ type: 'new', kind, title, writer }))
+        .catch(reportError);
+    },
+    [engine, reportError],
+  );
 
-  /** Saves a blank document for the first time, or saves a copy of an opened file. */
+  const afterSave = useCallback(
+    async (id: string, file: FileInfo) => {
+      dispatch({ type: 'saved', id, file });
+      setMissing((known) => {
+        if (!known.has(file.path)) return known;
+        const next = new Set(known);
+        next.delete(file.path);
+        return next;
+      });
+      await updateRecent((files) =>
+        touchRecent(files, { path: file.path, kind: file.info.kind }, Date.now()),
+      );
+    },
+    [updateRecent],
+  );
+
+  /**
+   * Saves a document under a name the user picks: the first save of a new
+   * document, or Save as. Resolves to whether it was saved.
+   */
   const save = useCallback(
-    async (id: string) => {
+    async (id: string): Promise<boolean> => {
       const document = documentsRef.current.find((candidate) => candidate.id === id);
-      if (!document) return;
+      if (!document) return false;
       try {
         const lastUsed = recent[0] ? folderOf(recent[0].path) : undefined;
         const path = await dialogs.saveFile({
@@ -128,28 +168,112 @@ export function useShell(platform: Platform, initialPreferences: Preferences) {
           defaultName: suggestedFileName(document),
           defaultFolder: document.file ? folderOf(document.file.path) : lastUsed,
         });
-        if (!path) return;
-        const file = document.file
-          ? await engine.saveCopy(document.file.path, path)
-          : await engine.createBlank(document.kind, path);
-        dispatch({ type: 'saved', id, file });
-        setMissing((known) => {
-          if (!known.has(file.path)) return known;
-          const next = new Set(known);
-          next.delete(file.path);
-          return next;
-        });
-        await updateRecent((files) =>
-          touchRecent(files, { path: file.path, kind: file.info.kind }, Date.now()),
-        );
+        if (!path) return false;
+        const file = document.writer
+          ? await document.writer.save(path)
+          : document.file
+            ? await engine.saveCopy(document.file.path, path)
+            : await engine.createBlank(document.kind, path);
+        await afterSave(id, file);
+        return true;
       } catch (error) {
         reportError(error);
+        return false;
       }
     },
-    [dialogs, engine, recent, reportError, updateRecent],
+    [afterSave, dialogs, engine, recent, reportError],
   );
 
-  const closeDocument = useCallback((id: string) => dispatch({ type: 'close', id }), []);
+  /** Saves a Writer document over its own file, or asks where for a new one. */
+  const saveInPlace = useCallback(
+    async (id: string): Promise<boolean> => {
+      const document = documentsRef.current.find((candidate) => candidate.id === id);
+      if (!document) return false;
+      if (!document.writer || !document.file) return save(id);
+      try {
+        const file = await document.writer.save(document.file.path);
+        await afterSave(id, file);
+        return true;
+      } catch (error) {
+        reportError(error);
+        return false;
+      }
+    },
+    [afterSave, reportError, save],
+  );
+
+  /** A document waiting for the user to decide about its unsaved changes. */
+  const [unsaved, setUnsaved] = useState<{ id: string; then: 'close' | 'window' } | null>(null);
+  const discarded = useRef(new Set<string>());
+
+  const finishClose = useCallback((id: string) => {
+    const document = documentsRef.current.find((candidate) => candidate.id === id);
+    void document?.writer?.close();
+    dispatch({ type: 'close', id });
+  }, []);
+
+  const closeDocument = useCallback(
+    (id: string) => {
+      const document = documentsRef.current.find((candidate) => candidate.id === id);
+      if (document?.writer?.dirty) {
+        dispatch({ type: 'activate', id });
+        setUnsaved({ id, then: 'close' });
+        return;
+      }
+      finishClose(id);
+    },
+    [finishClose],
+  );
+
+  /** Asks about the next document with unsaved changes, or closes the window when none is left. */
+  const continueWindowClose = useCallback(() => {
+    const next = documentsRef.current.find(
+      (document) => document.writer?.dirty && !discarded.current.has(document.id),
+    );
+    if (next) {
+      dispatch({ type: 'activate', id: next.id });
+      setUnsaved({ id: next.id, then: 'window' });
+      return;
+    }
+    setUnsaved(null);
+    void platform.window.forceClose();
+  }, [platform.window]);
+
+  /** The user's answer to "save changes?". */
+  const resolveUnsaved = useCallback(
+    async (choice: 'save' | 'discard' | 'cancel') => {
+      const pending = unsaved;
+      if (!pending) return;
+      if (choice === 'cancel') {
+        discarded.current.clear();
+        setUnsaved(null);
+        return;
+      }
+      if (choice === 'save' && !(await saveInPlace(pending.id))) return;
+      if (pending.then === 'close') {
+        setUnsaved(null);
+        finishClose(pending.id);
+      } else {
+        discarded.current.add(pending.id);
+        continueWindowClose();
+      }
+    },
+    [continueWindowClose, finishClose, saveInPlace, unsaved],
+  );
+
+  useEffect(
+    () =>
+      platform.window.onCloseRequest(() => {
+        const dirty = documentsRef.current.some((document) => document.writer?.dirty);
+        if (!dirty) return true;
+        if (platform.kind === 'desktop') {
+          discarded.current.clear();
+          continueWindowClose();
+        }
+        return false;
+      }),
+    [continueWindowClose, platform.kind, platform.window],
+  );
   const activate = useCallback((id: string | null) => dispatch({ type: 'activate', id }), []);
   const setZoom = useCallback(
     (id: string, zoom: number) => dispatch({ type: 'zoom', id, zoom }),
@@ -162,14 +286,22 @@ export function useShell(platform: Platform, initialPreferences: Preferences) {
     async (id: string) => {
       const document = documentsRef.current.find((candidate) => candidate.id === id);
       if (!document?.file) return;
+      if (document.writer?.dirty) {
+        dispatch({
+          type: 'notify',
+          tone: 'warning',
+          text: 'Save your changes first: the new window opens the file as it is on disk.',
+        });
+        return;
+      }
       try {
         await platform.window.openWindow({ type: 'open', path: document.file.path });
-        dispatch({ type: 'close', id });
+        finishClose(id);
       } catch (error) {
         reportError(error);
       }
     },
-    [platform.window, reportError],
+    [finishClose, platform.window, reportError],
   );
 
   const togglePin = useCallback(
@@ -302,7 +434,13 @@ export function useShell(platform: Platform, initialPreferences: Preferences) {
     missing,
     recovery,
     dragging,
+    unsaved,
     commands: {
+      saveInPlace,
+      resolveUnsaved,
+      notify: (tone: 'info' | 'warning' | 'danger', text: string) =>
+        dispatch({ type: 'notify', tone, text }),
+      reportError,
       newDocument,
       openPaths,
       openWithDialog,

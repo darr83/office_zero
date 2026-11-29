@@ -6,6 +6,24 @@ All notable changes to Office Zero are recorded here. The format follows
 
 ## [Unreleased]
 
+Phase 2: Writer.
+
+### Added
+
+- Writer edits .docx files in a paginated print layout: text and paragraph
+  formatting, styles, bulleted and numbered lists, tables, pictures, links,
+  page breaks, margins, orientation and paper size.
+- Headers and footers with page numbers are shown on every page.
+- Find and replace, page and word count in the status bar.
+- Export as PDF with embedded fonts, and printing.
+- Saving writes back only what changed. Untouched paragraphs, tables and
+  package parts are copied byte for byte.
+- A prompt to save before closing a document or window with unsaved changes.
+- Bundled free fonts (Carlito, Caladea, Liberation) that stand in for common
+  Office fonts.
+- A Writer feature sample in the test corpus, made by python-docx and
+  LibreOffice.
+
 ## [0.1.0] - not yet released
 
 The foundation: Phase 0 and Phase 1 of the plan. No document editing yet.
