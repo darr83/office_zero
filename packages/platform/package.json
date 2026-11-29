@@ -1,0 +1,16 @@
+{
+  "name": "@office-zero/platform",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tauri": "./src/tauri.ts"
+  },
+  "dependencies": {
+    "@office-zero/engine-client": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.8.4"
+  }
+}

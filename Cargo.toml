@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["crates/opc", "crates/ooxml", "crates/storage", "crates/documents", "apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+license = "MPL-2.0"
+repository = "https://github.com/darr83/office_zero"
+publish = false
+
+[workspace.dependencies]
+oz-opc = { path = "crates/opc" }
+oz-ooxml = { path = "crates/ooxml" }
+oz-storage = { path = "crates/storage" }
+oz-documents = { path = "crates/documents" }
+quick-xml = "0.42"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

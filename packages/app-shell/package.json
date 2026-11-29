@@ -1,0 +1,26 @@
+{
+  "name": "@office-zero/app-shell",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@office-zero/design-system": "workspace:*",
+    "@office-zero/engine-client": "workspace:*",
+    "@office-zero/platform": "workspace:*",
+    "@office-zero/shared-services": "workspace:*",
+    "@office-zero/ui": "workspace:*",
+    "@office-zero/home": "workspace:*",
+    "@office-zero/writer": "workspace:*",
+    "@office-zero/sheets": "workspace:*",
+    "@office-zero/slides": "workspace:*",
+    "lucide-react": "^1.84.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@office-zero/shared-services",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@office-zero/engine-client": "workspace:*",
+    "@office-zero/platform": "workspace:*"
+  }
+}

@@ -1,0 +1,18 @@
+[package]
+name = "oz-storage"
+description = "Safe local storage: atomic file saves and a small key-value store for app state"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

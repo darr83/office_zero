@@ -1,0 +1,325 @@
+.oz-home {
+  display: flex;
+  height: 100%;
+  background: var(--oz-bg);
+}
+
+.oz-home-side {
+  flex: 0 0 232px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--oz-space-1);
+  padding: var(--oz-space-5) var(--oz-space-3) var(--oz-space-4);
+  overflow-y: auto;
+  border-right: 1px solid var(--oz-border);
+  background: var(--oz-bar);
+}
+
+.oz-home-side nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oz-space-1);
+}
+
+.oz-home-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--oz-space-2) var(--oz-space-5);
+  font-size: 19px;
+  letter-spacing: -0.2px;
+}
+
+.oz-home-brand strong {
+  font-weight: 700;
+}
+
+.oz-home-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--oz-space-3);
+  min-height: var(--oz-touch-height);
+  padding: 0 var(--oz-space-3);
+  border: 0;
+  border-radius: var(--oz-radius-md);
+  background: transparent;
+  text-align: left;
+}
+
+button.oz-home-nav:hover {
+  background: var(--oz-hover);
+}
+
+.oz-home-nav > svg {
+  flex: none;
+}
+
+.oz-home-nav-current {
+  background: var(--oz-hover);
+  font-weight: 600;
+}
+
+.oz-home-side-heading {
+  margin: var(--oz-space-5) var(--oz-space-3) 6px;
+  color: var(--oz-muted);
+  font-size: var(--oz-text-sm);
+  font-weight: 600;
+}
+
+.oz-home-side-spacer {
+  flex: 1 1 auto;
+  min-height: var(--oz-space-4);
+}
+
+.oz-home-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oz-home-column {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oz-home-chrome {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 32px;
+}
+
+.oz-home-chrome .oz-window-controls button {
+  min-height: 32px;
+}
+
+.oz-home-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--oz-space-6);
+  min-height: 0;
+  padding: var(--oz-space-5) var(--oz-space-7) var(--oz-space-7);
+  overflow-y: auto;
+}
+
+.oz-home-main section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.oz-home-main h1 {
+  font-size: var(--oz-text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.oz-home-main h2 {
+  margin-right: var(--oz-space-3);
+  font-size: var(--oz-text-xl);
+  font-weight: 600;
+}
+
+.oz-home-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oz-space-3);
+}
+
+.oz-home-search {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+  height: var(--oz-touch-height);
+  padding: 0 14px;
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-md);
+  background: var(--oz-surface);
+  color: var(--oz-muted);
+}
+
+.oz-home-search:focus-within {
+  outline: 2px solid var(--oz-focus);
+  outline-offset: 1px;
+}
+
+.oz-home-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--oz-text);
+}
+
+.oz-home-toolbar-gap {
+  flex: 1 1 auto;
+}
+
+.oz-home-toolbar-button {
+  min-height: var(--oz-touch-height);
+}
+
+.oz-home-theme {
+  width: var(--oz-touch-height);
+  height: var(--oz-touch-height);
+  border-radius: var(--oz-radius-md);
+}
+
+.oz-home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--oz-space-4);
+}
+
+.oz-home-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--oz-space-4);
+  min-height: 96px;
+  padding: 0 var(--oz-space-5);
+  border: 1px solid var(--oz-border);
+  border-bottom-width: 3px;
+  border-radius: var(--oz-radius-lg);
+  background: var(--oz-surface);
+  text-align: left;
+}
+
+.oz-home-tile:hover {
+  background: var(--oz-hover);
+}
+
+.oz-home-tile > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oz-home-tile strong {
+  font-size: var(--oz-text-xl);
+  font-weight: 600;
+}
+
+.oz-home-tile small {
+  color: var(--oz-muted);
+  font-size: var(--oz-text-md);
+}
+
+.oz-home-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oz-space-2);
+}
+
+.oz-home-chip {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--oz-border);
+  border-radius: 16px;
+  background: transparent;
+  font-size: var(--oz-text-md);
+  font-weight: 500;
+}
+
+.oz-home-chip:hover {
+  background: var(--oz-hover);
+}
+
+.oz-home-chip[aria-pressed='true'] {
+  border-color: var(--oz-text);
+  background: var(--oz-text);
+  color: var(--oz-bg);
+}
+
+.oz-home-empty {
+  padding: var(--oz-space-6);
+  border: 1px dashed var(--oz-border);
+  border-radius: var(--oz-radius-lg);
+  color: var(--oz-muted);
+  text-align: center;
+}
+
+.oz-home-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-lg);
+  background: var(--oz-surface);
+}
+
+.oz-home-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.oz-home-table th {
+  padding: 10px var(--oz-space-4);
+  color: var(--oz-muted);
+  font-size: var(--oz-text-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.oz-home-table th:first-child {
+  width: 38%;
+}
+
+.oz-home-table td {
+  padding: 5px var(--oz-space-4);
+  overflow: hidden;
+  border-top: 1px solid var(--oz-border);
+  color: var(--oz-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oz-home-table td:first-child {
+  padding: 5px var(--oz-space-2);
+}
+
+.oz-home-table .oz-home-table-actions {
+  width: 96px;
+  padding: var(--oz-space-1) var(--oz-space-2);
+  text-align: right;
+}
+
+.oz-home-table .oz-icon-button {
+  width: 36px;
+  height: 36px;
+  color: var(--oz-muted);
+}
+
+.oz-home-table .oz-icon-button[aria-pressed='true'] {
+  color: var(--oz-text);
+}
+
+.oz-home-file {
+  display: flex;
+  align-items: center;
+  gap: var(--oz-space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--oz-space-1) var(--oz-space-2);
+  border: 0;
+  border-radius: var(--oz-radius-md);
+  background: transparent;
+  color: var(--oz-text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.oz-home-file:hover {
+  background: var(--oz-hover);
+}
+
+.oz-home-gone {
+  color: var(--oz-danger);
+}

@@ -1,0 +1,20 @@
+[package]
+name = "oz-ooxml"
+description = "Office Open XML: identify, inspect and create Word, Excel and PowerPoint packages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+oz-opc.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,115 @@
+.oz-shell-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--oz-bg);
+}
+
+.oz-shell-workspace {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.oz-shell-home {
+  position: relative;
+  height: 100%;
+}
+
+.oz-shell-home-notices {
+  position: absolute;
+  right: var(--oz-space-5);
+  bottom: var(--oz-space-5);
+  left: calc(232px + var(--oz-space-5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--oz-space-2);
+}
+
+.oz-shell-home-notices .oz-notice {
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-lg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.oz-shell-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--oz-scrim);
+  pointer-events: none;
+}
+
+.oz-shell-drop > div {
+  padding: var(--oz-space-6) var(--oz-space-7);
+  border: 2px dashed var(--oz-border);
+  border-radius: var(--oz-radius-xl);
+  background: var(--oz-surface);
+  font-size: var(--oz-text-xl);
+  font-weight: 600;
+}
+
+.oz-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--oz-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.oz-settings-group legend,
+.oz-settings-group > label,
+.oz-settings-group h3 {
+  padding: 0;
+  font-size: var(--oz-text-lg);
+  font-weight: 600;
+}
+
+.oz-settings-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--oz-space-4);
+  margin-top: var(--oz-space-2);
+}
+
+.oz-settings-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--oz-space-2);
+  min-height: 32px;
+}
+
+.oz-settings-choice input {
+  accent-color: var(--oz-focus);
+}
+
+.oz-settings-group select {
+  align-self: flex-start;
+  min-width: 220px;
+  height: 36px;
+  padding: 0 var(--oz-space-2);
+  border: 1px solid var(--oz-border);
+  border-radius: var(--oz-radius-md);
+  background: var(--oz-field);
+}
+
+.oz-settings-help {
+  color: var(--oz-muted);
+  font-size: var(--oz-text-md);
+}
+
+.oz-about-head {
+  display: flex;
+  align-items: center;
+  gap: var(--oz-space-4);
+}
+
+.oz-about-name {
+  font-size: 20px;
+}

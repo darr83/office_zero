@@ -1,0 +1,144 @@
+/*
+ * Office Zero design tokens.
+ *
+ * Every colour, size and radius in the interface comes from here. The values
+ * are the ones in the approved mockups. Themes switch by setting
+ * data-theme="light" or "dark" on <html>; an application's accent switches by
+ * setting data-app="writer", "sheets" or "slides" on its shell.
+ */
+
+:root {
+  /* Type */
+  --oz-font-ui: 'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif;
+  --oz-font-document: Carlito, Calibri, Arial, sans-serif;
+  --oz-text-xs: 11px;
+  --oz-text-sm: 12px;
+  --oz-text-md: 13px;
+  --oz-text-lg: 14px;
+  --oz-text-xl: 16px;
+  --oz-text-2xl: 22px;
+
+  /* Space and shape */
+  --oz-space-1: 4px;
+  --oz-space-2: 8px;
+  --oz-space-3: 12px;
+  --oz-space-4: 16px;
+  --oz-space-5: 20px;
+  --oz-space-6: 28px;
+  --oz-space-7: 40px;
+  --oz-radius-sm: 4px;
+  --oz-radius-md: 6px;
+  --oz-radius-lg: 8px;
+  --oz-radius-xl: 12px;
+  --oz-control-height: 30px;
+  --oz-touch-height: 44px;
+
+  /* Application identity, the same in both themes */
+  --oz-writer: #2563eb;
+  --oz-sheets: #15803d;
+  --oz-slides: #c2410c;
+  --oz-logo-writer: #3b82f6;
+  --oz-logo-sheets: #22a35a;
+  --oz-logo-slides: #f0792b;
+
+  color-scheme: light;
+
+  /* Surfaces */
+  --oz-bg: #f3f4f6;
+  --oz-bar: #ffffff;
+  --oz-surface: #ffffff;
+  --oz-surface-2: #f1f2f5;
+  --oz-field: #ffffff;
+  --oz-hover: #eceef2;
+  --oz-border: #d9dce2;
+  --oz-canvas: #e4e6eb;
+  --oz-page: #ffffff;
+  --oz-page-shadow: 0 1px 3px rgb(27 29 34 / 18%);
+  --oz-grid: #dfe2e7;
+  --oz-grid-head: #f1f2f5;
+  --oz-scrim: rgb(27 29 34 / 45%);
+
+  /* Text */
+  --oz-text: #1b1d22;
+  --oz-muted: #59606c;
+  --oz-link: #1d4ed8;
+  --oz-on-accent: #ffffff;
+
+  /* Feedback */
+  --oz-danger: #b42318;
+  --oz-danger-soft: #fdecea;
+  --oz-warning: #8a6100;
+  --oz-warning-soft: #fff1b8;
+  --oz-focus: #1d4ed8;
+
+  /* Logo tile */
+  --oz-logo-bg: #1b1d22;
+
+  /* Per-application soft and text accents */
+  --oz-writer-soft: #e6eefd;
+  --oz-writer-text: #1d4ed8;
+  --oz-sheets-soft: #e3f3e9;
+  --oz-sheets-text: #166534;
+  --oz-slides-soft: #fceadf;
+  --oz-slides-text: #9a3412;
+
+  /* The accent in force; neutral until an application sets data-app */
+  --oz-accent: var(--oz-text);
+  --oz-accent-soft: var(--oz-hover);
+  --oz-accent-text: var(--oz-text);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --oz-bg: #15161a;
+  --oz-bar: #1b1c20;
+  --oz-surface: #202227;
+  --oz-surface-2: #282a30;
+  --oz-field: #17181c;
+  --oz-hover: #2a2d34;
+  --oz-border: #3a3d45;
+  --oz-canvas: #101114;
+  --oz-page: #25272c;
+  --oz-page-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  --oz-grid: #34373e;
+  --oz-grid-head: #25272c;
+  --oz-scrim: rgb(0 0 0 / 60%);
+
+  --oz-text: #eceef1;
+  --oz-muted: #a9afba;
+  --oz-link: #8fb4ff;
+
+  --oz-danger: #ff9a8a;
+  --oz-danger-soft: #42211c;
+  --oz-warning: #e0b21c;
+  --oz-warning-soft: #4a3f12;
+  --oz-focus: #8fb4ff;
+
+  --oz-logo-bg: #f1f2f4;
+
+  --oz-writer-soft: #1d2a47;
+  --oz-writer-text: #8fb4ff;
+  --oz-sheets-soft: #18301f;
+  --oz-sheets-text: #6fd694;
+  --oz-slides-soft: #3a2216;
+  --oz-slides-text: #ff9d6b;
+}
+
+[data-app='writer'] {
+  --oz-accent: var(--oz-writer);
+  --oz-accent-soft: var(--oz-writer-soft);
+  --oz-accent-text: var(--oz-writer-text);
+}
+
+[data-app='sheets'] {
+  --oz-accent: var(--oz-sheets);
+  --oz-accent-soft: var(--oz-sheets-soft);
+  --oz-accent-text: var(--oz-sheets-text);
+}
+
+[data-app='slides'] {
+  --oz-accent: var(--oz-slides);
+  --oz-accent-soft: var(--oz-slides-soft);
+  --oz-accent-text: var(--oz-slides-text);
+}
