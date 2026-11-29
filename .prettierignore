@@ -5,3 +5,4 @@ apps/desktop/src-tauri/gen/
 apps/desktop/src-tauri/icons/
 tests/corpus/
 THIRD_PARTY_NOTICES.txt
+apps/desktop/e2e/fixtures/

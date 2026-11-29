@@ -1,3 +1,5 @@
+import type { WriterEngine } from './word';
+
 /** The three Office Zero applications. */
 export type AppKind = 'writer' | 'sheets' | 'slides';
 
@@ -80,11 +82,13 @@ export class EngineError extends Error {
 /**
  * The typed bridge to the document core.
  *
- * On desktop this calls the Rust core through Tauri. Phase 1 covers identifying
- * files, creating blank documents and saving unchanged copies; reading and
- * editing content arrives with each application's editor.
+ * On desktop this calls the Rust core through Tauri. It identifies files,
+ * creates blank documents, saves unchanged copies, and opens Word documents
+ * for editing. Sheets and Slides content arrives with their editors.
  */
 export interface DocumentEngine {
+  /** Reading and editing Word documents. */
+  readonly writer: WriterEngine;
   /** Opens a file far enough to say what it is and what it contains. */
   inspect(path: string): Promise<FileInfo>;
   /** Writes a new blank document of the given kind to `path`. */

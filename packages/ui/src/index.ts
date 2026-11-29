@@ -5,7 +5,23 @@ export { Dialog, type DialogProps } from './Dialog';
 export { FileSummary, type FileSummaryProps } from './FileSummary';
 export { Notice, type NoticeProps } from './Notice';
 export { Ribbon, type RibbonProps } from './Ribbon';
-export { visibleTabs, type RibbonCommand, type RibbonGroup, type RibbonTab } from './ribbon-model';
+export {
+  groupRows,
+  visibleTabs,
+  type RibbonBreak,
+  type RibbonColor,
+  type RibbonCommand,
+  type RibbonGallery,
+  type RibbonGalleryItem,
+  type RibbonGroup,
+  type RibbonItem,
+  type RibbonMenu,
+  type RibbonMenuItem,
+  type RibbonOption,
+  type RibbonSelect,
+  type RibbonSwatch,
+  type RibbonTab,
+} from './ribbon-model';
 export {
   StatusBar,
   ZOOM_MAX,

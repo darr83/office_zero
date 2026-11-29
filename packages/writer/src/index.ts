@@ -1,4 +1,6 @@
 import './writer.css';
 
-export { WriterWorkspace, type WriterWorkspaceProps } from './WriterWorkspace';
+export { WriterController } from './controller';
+export { WriterEditor, type WriterEditorProps } from './WriterEditor';
+export { useWriter, type WriterActions, type WriterUi } from './useWriter';
 export { PAGE_SIZES, pagePixels, type PageSize } from './page';

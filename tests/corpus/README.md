@@ -18,6 +18,15 @@ byte for byte, in the same order. Run it with:
 | `libreoffice/` | The same content opened and saved by LibreOffice |
 
 The `python/` and `libreoffice/` files are produced by `tools/make_samples.py`.
+`features.docx` exercises Writer: formatting, lists, a table with merged cells,
+a picture, a link, a tracked change, a bookmark, a page break, a landscape
+section and a header and footer with page numbers.
+
+Word files are also checked by `cargo test -p oz-ooxml --test word`: each one is
+saved untouched (the document part must not change) and with every block
+rewritten (it must read back the same). The JSON in `apps/desktop/e2e/fixtures`
+is the core's reading of two of these files, for the browser tests; refresh it
+with `cargo run -p oz-ooxml --example dump_word -- <file.docx>`.
 Their content is invented for this corpus and is released under CC0.
 
 ## What is missing

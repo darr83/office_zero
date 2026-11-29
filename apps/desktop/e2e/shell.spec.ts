@@ -39,7 +39,7 @@ test.describe('app shells', () => {
     const errors = watchForErrors(page);
     await page.goto('/');
     await page.getByRole('button', { name: /Blank document/ }).click();
-    await expect(page.getByRole('img', { name: 'Blank page 1' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Document text' })).toBeVisible();
     await expect(page.getByRole('tablist', { name: 'Ribbon tabs' })).toBeVisible();
     await expect(page.getByLabel('Zoom level')).toHaveText('100%');
     expect(errors).toEqual([]);

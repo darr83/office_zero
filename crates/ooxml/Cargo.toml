@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 oz-opc.workspace = true
+quick-xml.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
